@@ -1,6 +1,7 @@
 """
 Quantum Elasticity Solver - FastAPI Backend
-Implements HHL, VQLS, Adiabatic quantum methods and classical solver
+HHL, VQLS and adiabatic methods, simulated as linear algebra with NumPy and SciPy (no circuits),
+next to a classical direct solver
 """
 
 from fastapi import FastAPI, HTTPException
@@ -14,7 +15,7 @@ import time
 
 app = FastAPI(
     title="Quantum Elasticity Solver",
-    description="Solve elasticity problems using quantum and classical methods",
+    description="Solve elasticity problems with simulated quantum methods and a classical solver",
     version="1.0.0"
 )
 
@@ -29,26 +30,6 @@ app.add_middleware(
 
 
 # --- Models ---
-class ElasticityProblem(BaseModel):
-    """Input problem definition"""
-    matrix_size: int = Field(default=4, ge=2, le=10, description="Size of the stiffness matrix")
-    force_position: int = Field(default=-1, description="Position of applied force (-1 for last node)")
-    force_value: float = Field(default=1.0, description="Magnitude of applied force")
-    custom_matrix: Optional[List[List[float]]] = Field(default=None, description="Custom stiffness matrix")
-    custom_force: Optional[List[float]] = Field(default=None, description="Custom force vector")
-
-
-class SolverConfig(BaseModel):
-    """Solver configuration"""
-    methods: List[str] = Field(
-        default=["hhl", "vqls", "adiabatic", "classical"],
-        description="Methods to run"
-    )
-    vqls_max_iter: int = Field(default=200, ge=10, le=500)
-    adiabatic_steps: int = Field(default=1000, ge=100, le=100000)
-    adiabatic_time: float = Field(default=300000.0, ge=1000.0, le=10000000.0)
-
-
 class SolveRequest(BaseModel):
     """Combined request body for /solve endpoint"""
     # Problem definition
@@ -406,12 +387,7 @@ async def solve_problem(request: SolveRequest):
 @app.get("/demo")
 async def run_demo():
     """Run a demo with default 4x4 elasticity problem"""
-    problem = ElasticityProblem(matrix_size=4, force_position=-1, force_value=1.0)
-    config = SolverConfig(
-        methods=["hhl", "vqls", "adiabatic", "classical"],
-        adiabatic_steps=300
-    )
-    return await solve_problem(problem, config)
+    return await solve_problem(SolveRequest(adiabatic_steps=300))
 
 
 if __name__ == "__main__":

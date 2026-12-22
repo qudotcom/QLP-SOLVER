@@ -1,180 +1,94 @@
 # Quantum Elasticity Solver
 
-A polished, minimalistic web application for solving elasticity problems using quantum and classical methods. Compare **HHL**, **VQLS**, **Adiabatic** quantum algorithms against classical solvers in real-time.
+**[Try the live demo](https://embarrassed-susannah-qudotcom-91e1100c.koyeb.app)**
 
-![Quantum Elasticity Solver](https://img.shields.io/badge/Quantum-Solver-6366f1?style=for-the-badge)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
-![Qiskit](https://img.shields.io/badge/Qiskit-6929C4?style=for-the-badge&logo=qiskit&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+A bar pulled at one end, solved four ways: with **HHL**, **VQLS** and an **adiabatic** method, and with a classical **LU** solver as the reference. You choose the size, the force and the methods in the browser, then compare how close each one gets and how it converges.
 
-## 🌟 Features
+> The three quantum methods are **simulated as linear algebra** with NumPy and SciPy. No circuit is run, so the times shown in the app are those of the simulation and say nothing about quantum speed-up.
 
-- **4 Solving Methods**:
-  - **HHL Algorithm** - Harrow-Hassidim-Lloyd spectral decomposition
-  - **VQLS** - Variational Quantum Linear Solver
-  - **Adiabatic** - Subaşı et al. inspired quantum adiabatic approach
-  - **Classical** - Direct matrix solver (LU decomposition)
+## The problem
 
-- **Real-time Visualization**:
-  - Interactive stiffness matrix display
-  - Convergence comparison charts
-  - Solution vector comparison
-  - Performance metrics dashboard
+We solve **Ax = b**, where **A** is the tridiagonal stiffness matrix of a 1D bar, **b** the force and **x** the displacement of each node. For n = 4:
 
-- **Modern UI**:
-  - Glassmorphism design
-  - Dark theme with animated background
-  - Responsive layout
-  - Premium aesthetics
-
-## 🚀 Quick Start
-
-### Deploy on Koyeb (Recommended)
-
-[![Deploy to Koyeb](https://www.koyeb.com/static/images/deploy/button.svg)](https://app.koyeb.com/deploy?name=qlp-solver&type=git&repository=github.com/qudotcom/QLP-SOLVER&branch=main&builder=dockerfile&instance_type=free&regions=fra&ports=8000;http;/)
-
-**One-click deployment** - Click the button above to deploy directly to Koyeb!
-
-Or deploy manually:
-1. Go to [Koyeb Console](https://app.koyeb.com/)
-2. Create a new **Web Service**
-3. Select **GitHub** and choose this repository
-4. Configure:
-   - **Builder**: Dockerfile
-   - **Port**: 8000
-   - **Instance**: Free tier works fine
-5. Deploy!
-
-### Using Docker Compose (Local)
-
-```bash
-# Clone the repository
-git clone https://github.com/qudotcom/QLP-SOLVER.git
-cd QLP-SOLVER
-
-# Build and run with Docker Compose
-docker-compose up --build
-
-# Access the application
-# Frontend: http://localhost:3000
-# Backend API: http://localhost:8000
+```
+A = |  2  -1   0   0 |
+    | -1   2  -1   0 |
+    |  0  -1   2  -1 |
+    |  0   0  -1   1 |
 ```
 
-### Local Development
+Every method is scored with the same cost, `1 − |⟨ψ|A|b⟩|² / ‖Aψ‖²`. It is zero when ψ is the exact solution, up to its length.
 
-#### Backend
+## What each method does here
+
+| Method | In this app | Cost at n = 4 |
+|---|---|---:|
+| **HHL** | Inverts the eigenvalues of A and adds the eigenvectors one at a time: the state HHL would prepare with perfect phase estimation | 4e-16 |
+| **VQLS** | Minimizes the cost over a normalized vector with Powell's method | < 1e-15 |
+| **Adiabatic** | Evolves the state from \|b⟩ under the Hamiltonian of Subaşı et al., step by step | 2e-2 with 1,000 steps, 4e-3 with 10,000 |
+| **Classical** | `scipy.linalg.solve` (LU), the reference | 0 |
+
+VQLS starts from one fixed point, so it can stop in a local minimum. With the default load it finds the solution for every size from 2 to 10 except n = 3 and n = 8.
+
+## Run it
+
+**Docker Compose**
+
+```bash
+git clone https://github.com/qudotcom/QLP-SOLVER.git
+cd QLP-SOLVER
+docker-compose up --build
+```
+
+The app is on http://localhost:3000 and the API on http://localhost:8000.
+
+**Without Docker**, in two terminals:
+
 ```bash
 cd backend
-
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
 pip install -r requirements.txt
-
-# Run the server
 uvicorn main:app --reload --port 8000
 ```
 
-#### Frontend
 ```bash
 cd frontend
-
-# Serve with any static server, e.g.:
 python -m http.server 3000
-
-# Or use VS Code Live Server extension
 ```
 
-## 📡 API Endpoints
+**On Koyeb:** the root `Dockerfile` serves the page and the API from one container, on port 8000.
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/` | GET | API info |
+[![Deploy to Koyeb](https://www.koyeb.com/static/images/deploy/button.svg)](https://app.koyeb.com/deploy?name=qlp-solver&type=git&repository=github.com/qudotcom/QLP-SOLVER&branch=main&builder=dockerfile&instance_type=free&regions=fra&ports=8000;http;/)
+
+## API
+
+| Endpoint | Method | What it returns |
+|---|---|---|
+| `/solve` | POST | The solution, cost and convergence of each chosen method |
+| `/demo` | GET | The same for the default n = 4 problem |
+| `/methods` | GET | The available methods |
 | `/health` | GET | Health check |
-| `/methods` | GET | List available methods |
-| `/solve` | POST | Solve elasticity problem |
-| `/demo` | GET | Run demo with default problem |
-
-### Example Request
 
 ```bash
 curl -X POST http://localhost:8000/solve \
   -H "Content-Type: application/json" \
-  -d '{
-    "matrix_size": 4,
-    "force_position": -1,
-    "force_value": 1.0,
-    "methods": ["hhl", "vqls", "adiabatic", "classical"],
-    "vqls_max_iter": 200,
-    "adiabatic_steps": 300
-  }'
+  -d '{"matrix_size": 4, "methods": ["hhl", "vqls", "adiabatic", "classical"], "adiabatic_steps": 1000}'
 ```
 
-## 🧮 The Problem
+## Files
 
-We solve the linear system **Ax = b** where:
+| Path | Content |
+|---|---|
+| `backend/main.py` | The four methods and the API |
+| `frontend/` | The page (HTML, CSS, JavaScript, Chart.js) |
+| `Dockerfile`, `nginx.koyeb.conf`, `supervisord.conf` | Single container for Koyeb |
+| `docker-compose.yml` | Local setup with two containers |
 
-- **A** is a tridiagonal stiffness matrix (1D elasticity)
-- **b** is the force vector
-- **x** is the displacement solution
+## Credits
 
-### Stiffness Matrix (n=4)
-```
-A = | 2  -1   0   0 |
-    |-1   2  -1   0 |
-    | 0  -1   2  -1 |
-    | 0   0  -1   1 |
-```
+Group 19, École Centrale Casablanca, January 2026: Abdelouahed Tahri, Adam Amour, Aasmaa Ouamalich and Meriem El Abzaze.
 
-## 📊 Methods Comparison
+The adiabatic method follows Subaşı, Somma and Orsucci, *Quantum algorithms for systems of linear equations inspired by adiabatic quantum computing* (Physical Review Letters, 2019).
 
-| Method | Type | Best For | Complexity |
-|--------|------|----------|------------|
-| HHL | Quantum | Well-conditioned systems | O(log N) |
-| VQLS | Quantum | NISQ devices | Variational |
-| Adiabatic | Quantum | Ground state preparation | O(1/gap²) |
-| Classical | Classical | Reference solution | O(N³) |
+## License
 
-## 🏗️ Project Structure
-
-```
-QLP-SOLVER/
-├── Dockerfile           # Combined container for Koyeb
-├── docker-compose.yml   # Local development
-├── nginx.koyeb.conf     # Nginx config for production
-├── supervisord.conf     # Process manager config
-├── README.md
-├── backend/
-│   ├── Dockerfile       # Backend-only container
-│   ├── requirements.txt
-│   └── main.py          # FastAPI + algorithms
-└── frontend/
-    ├── Dockerfile       # Frontend-only container
-    ├── nginx.conf
-    ├── index.html
-    ├── styles.css
-    └── app.js
-```
-
-## 🔬 Algorithm Details
-
-### HHL (Harrow-Hassidim-Lloyd)
-Uses quantum phase estimation and eigenvalue inversion to solve linear systems with exponential speedup for sparse, well-conditioned matrices.
-
-### VQLS (Variational Quantum Linear Solver)
-Combines parameterized quantum circuits with classical optimization. Suitable for near-term quantum devices (NISQ era).
-
-### Adiabatic Quantum Computing
-Based on Subaşı et al., evolves the system from an easy-to-prepare initial state to the solution state by slowly varying the Hamiltonian.
-
-## 📝 License
-
-MIT License - Feel free to use and modify.
-
-## 🙏 Acknowledgments
-
-- Qiskit team for quantum computing tools
-- Subaşı et al. for the adiabatic QLSP approach
-- FastAPI for the excellent Python web framework
+MIT
