@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description"
-        content="Quantum Elasticity Solver - Compare HHL, VQLS, Adiabatic quantum algorithms with classical methods for solving elasticity problems">
+        content="Quantum Elasticity Solver - Simulated HHL, VQLS and adiabatic quantum methods, compared with a classical solver on a 1D elasticity problem">
     <title>Quantum Elasticity Solver | QLSP Methods Comparison</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -66,8 +66,8 @@
                         Quantum & Classical Methods
                     </h2>
                     <p class="hero-subtitle">
-                        Compare HHL, VQLS, and Adiabatic quantum algorithms against classical solvers
-                        for elasticity problems in real-time.
+                        Compare simulated HHL, VQLS and adiabatic quantum methods with a classical solver
+                        on a 1D elasticity problem.
                     </p>
                 </div>
             </section>
@@ -295,8 +295,8 @@
                             </svg>
                         </div>
                         <h4>HHL Algorithm</h4>
-                        <p>Harrow-Hassidim-Lloyd algorithm uses quantum phase estimation and spectral decomposition to
-                            achieve exponential speedup for well-conditioned systems.</p>
+                        <p>Harrow-Hassidim-Lloyd inverts the eigenvalues of A with quantum phase estimation. Simulated
+                            here by an exact spectral decomposition.</p>
                     </div>
                     <div class="method-info-card">
                         <div class="method-icon vqls">
@@ -307,8 +307,8 @@
                             </svg>
                         </div>
                         <h4>VQLS</h4>
-                        <p>Variational Quantum Linear Solver combines quantum circuits with classical optimization,
-                            making it suitable for near-term quantum devices (NISQ era).</p>
+                        <p>Variational Quantum Linear Solver searches for the state that minimizes a cost, with a classical
+                            optimizer. Simulated here on a normalized vector, without a circuit.</p>
                     </div>
                     <div class="method-info-card">
                         <div class="method-icon adiabatic">
@@ -317,8 +317,8 @@
                             </svg>
                         </div>
                         <h4>Adiabatic</h4>
-                        <p>Based on Subaşı et al., this method evolves the quantum state adiabatically from an
-                            easy-to-prepare state to the solution state.</p>
+                        <p>Based on Subaşı et al., this method evolves the state slowly from |b⟩ to the solution. Simulated
+                            here step by step on the state vector.</p>
                     </div>
                     <div class="method-info-card">
                         <div class="method-icon classical">
@@ -339,7 +339,7 @@
         <footer class="footer">
             <div class="footer-content">
                 <p class="footer-title">Quantum Elasticity Solver</p>
-                <p class="footer-tech">Built with FastAPI & Qiskit</p>
+                <p class="footer-tech">Built with FastAPI, NumPy &amp; SciPy</p>
                 <div class="footer-team">
                     <p class="team-label">Groupe 19</p>
                     <p class="team-members">
